@@ -1,5 +1,7 @@
 # lockagree
 
+[![CI](https://github.com/seniorpapaxd/lockagree/actions/workflows/ci.yml/badge.svg)](https://github.com/seniorpapaxd/lockagree/actions/workflows/ci.yml)
+
 Check that lockfiles from different package managers resolve the same
 dependency versions.
 
