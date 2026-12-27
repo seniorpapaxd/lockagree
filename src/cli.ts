@@ -5,11 +5,12 @@ import { fileURLToPath } from "node:url";
 import { compareLocks } from "./compare.js";
 import { parseBunLock } from "./parse-bun.js";
 import { parseNpmLock } from "./parse-npm.js";
+import { parsePnpmLock } from "./parse-pnpm.js";
 import { parseYarnLock } from "./parse-yarn.js";
 import { readDeclared } from "./packagejson.js";
 import type { LockData, Report } from "./types.js";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 
 const USAGE = `lockagree ${VERSION}
 Check that lockfiles from different package managers resolve the same
@@ -103,7 +104,13 @@ function parseArgs(argv: readonly string[]): CliArgs {
   return args;
 }
 
-const LOCKFILE_NAMES = ["package-lock.json", "npm-shrinkwrap.json", "bun.lock", "yarn.lock"] as const;
+const LOCKFILE_NAMES = [
+  "package-lock.json",
+  "npm-shrinkwrap.json",
+  "bun.lock",
+  "yarn.lock",
+  "pnpm-lock.yaml",
+] as const;
 
 function detectLockfiles(directory: string): string[] {
   const found = LOCKFILE_NAMES.filter((name) => existsSync(resolve(directory, name)));
@@ -121,6 +128,8 @@ function parseLockfile(file: string): LockData {
       return parseBunLock(text, file);
     case "yarn.lock":
       return parseYarnLock(text, file);
+    case "pnpm-lock.yaml":
+      return parsePnpmLock(text, file);
     case "bun.lockb":
       throw new Error(
         `${file}: the binary bun.lockb is not supported, run "bun install" once to get the text bun.lock`,

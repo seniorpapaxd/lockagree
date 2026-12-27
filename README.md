@@ -9,7 +9,7 @@ other is left stale, npm and bun compile and test against different versions
 of the same dependency and nothing notices. lockagree notices.
 
 ```
-$ npx github:seniorpapaxd/lockagree#v0.1.0
+$ npx github:seniorpapaxd/lockagree#v0.2.0
 npm: package-lock.json (32 packages)
 bun: bun.lock (32 packages)
 
@@ -18,7 +18,7 @@ all declared dependencies resolve to identical versions
 ```
 
 ```
-$ npx github:seniorpapaxd/lockagree#v0.1.0
+$ npx github:seniorpapaxd/lockagree#v0.2.0
 npm: package-lock.json (32 packages)
 bun: bun.lock (32 packages)
 
@@ -71,8 +71,9 @@ error.
 | npm | `package-lock.json`, `npm-shrinkwrap.json` | v2 and v3, with a v1 fallback |
 | bun | `bun.lock` | Text format. The binary `bun.lockb` is not supported, run `bun install` once to get the text format |
 | yarn | `yarn.lock` | Classic and berry share the syntax |
+| pnpm | `pnpm-lock.yaml` | v6 through v9, packages section only |
 
-pnpm is not supported yet. npm aliases (`pkg: "npm:real@1.2.3"`) are
+npm aliases (`pkg: "npm:real@1.2.3"`) are
 compared by the real resolved version, which is what npm records.
 
 ## Use it in CI
@@ -81,13 +82,13 @@ Add this to a workflow after your build:
 
 ```yaml
 - name: Check lockfile agreement
-  run: npx -y github:seniorpapaxd/lockagree#v0.1.0
+  run: npx -y github:seniorpapaxd/lockagree#v0.2.0
 ```
 
 Or as a reusable action:
 
 ```yaml
-- uses: seniorpapaxd/lockagree@v0.1.0
+- uses: seniorpapaxd/lockagree@v0.2.0
   with:
     working-directory: ./
 ```

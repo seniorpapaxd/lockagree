@@ -22,4 +22,4 @@ runs:
         node-version: 20
     - shell: bash
       working-directory: ${{ inputs.working-directory }}
-      run: npx -y github:seniorpapaxd/lockagree#v0.1.0 ${{ inputs.args }}
+      run: npx -y github:seniorpapaxd/lockagree#v0.2.0 ${{ inputs.args }}
