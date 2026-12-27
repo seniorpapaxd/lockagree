@@ -1,4 +1,4 @@
-name: Publish to npm
+name: Release verification
 
 on:
   push:
@@ -6,31 +6,19 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  publish:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          registry-url: https://registry.npmjs.org/
+          cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      - name: Check whether the package exists on npm already
-        id: check
-        run: |
-          if npm view "$(node -p "require('./package.json').name")" version >/dev/null 2>&1; then
-            echo "published=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "published=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Publish
-        if: steps.check.outputs.published == 'false'
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Run lockagree on its own lockfiles
+        run: node dist/cli.js
