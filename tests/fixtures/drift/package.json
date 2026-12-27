@@ -1,0 +1,12 @@
+{
+  "name": "fixture-drift",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "is-odd": "^3.0.1",
+    "left-pad": "^1.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  }
+}

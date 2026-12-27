@@ -1,0 +1,22 @@
+{
+  "lockfileVersion": 2,
+  "workspaces": {
+    "": {
+      "name": "fixture-drift",
+      "dependencies": {
+        "is-odd": "^3.0.1",
+        "left-pad": "^1.3.0",
+      },
+      "devDependencies": {
+        "typescript": "^5.5.0",
+      },
+    },
+  },
+  "packages": {
+    "is-number": ["is-number@6.0.0", "sha512-Wu1vs9EpLLMCxIxyjvsCFzo5REZTLJ8JBDAUxTVATFGvdRq5Diao8zRZzuF9YIS+BjGu2t4dqM1BP5BYig42w==", {}, "4cb1a111"],
+    "is-odd": ["is-odd@3.0.1", "sha512-kuEPsHqRsH7NwXhbtU+j4B3Wbg6lsh6DhFPjlMhdWkpoGxlOSU4ibgeAJ4zjcHkDcawBdx5YHpNftOGQmRSSSA==", {}, "c1b0d4af"],
+    "left-pad": ["left-pad@1.3.0", "sha512-XI5DzqnZdY3BFmOyzs5bOCmZIknvJZ5hUfXAroNSE9w8SoX9IlKelvTcsRiXWqrjByMjW3aoVy69yT201w4bsCw==", {}, "6be4b061"],
+    "transpkg": ["transpkg@0.9.0", "sha512-bBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB==", {}, "22ff9011"],
+    "typescript": ["typescript@5.8.3", "sha512-jl1vAbBmiZwNcp3zLjRUnNII0JKnDcnSXSPhJ1jZIYDez2dGrbsT6JCjouWondernj6BjSvensLgPj20gZju4Q==", {}, "b9d1ac21"],
+  },
+}

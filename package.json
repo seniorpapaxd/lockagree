@@ -1,0 +1,29 @@
+{
+  "name": "lockagree",
+  "version": "0.1.0",
+  "description": "Check that lockfiles from different package managers resolve the same dependency versions.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "lockagree": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "selfcheck": "npm run build && node dist/cli.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,25 @@
+name: lockagree
+description: >
+  Check that lockfiles from different package managers (npm, bun, yarn)
+  resolve the same dependency versions. Fails the job when they disagree.
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  working-directory:
+    description: Directory that holds the lockfiles
+    default: ./
+  args:
+    description: Extra arguments passed to the lockagree CLI
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20
+    - shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npx -y github:seniorpapaxd/lockagree#v0.1.0 ${{ inputs.args }}

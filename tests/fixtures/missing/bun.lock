@@ -1,0 +1,17 @@
+{
+  "lockfileVersion": 2,
+  "workspaces": {
+    "": {
+      "name": "fixture-missing",
+      "dependencies": {
+        "left-pad": "^1.3.0",
+      },
+      "devDependencies": {
+        "typescript": "^5.5.0",
+      },
+    },
+  },
+  "packages": {
+    "typescript": ["typescript@5.9.3", "sha512-jl1vAbBmiZwNcp3zLjRUnNII0JKnDcnSXSPhJ1jZIYDez2dGrbsT6JCjouWondernj6BjSvensLgPj20gZju4Q==", {}, "b9d1ac21"],
+  },
+}
