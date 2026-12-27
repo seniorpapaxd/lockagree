@@ -1,0 +1,24 @@
+{
+  "lockfileVersion": 2,
+  "workspaces": {
+    "": {
+      "name": "fixture-mono-root",
+      "devDependencies": {
+        "typescript": "^5.5.0",
+      },
+    },
+    "packages/app": {
+      "name": "fixture-mono-app",
+      "dependencies": {
+        "is-odd": "^3.0.1",
+        "left-pad": "^1.3.0",
+      },
+    },
+  },
+  "packages": {
+    "is-number": ["is-number@6.0.0", "sha512-Wu1vs9EpLLMCxIxyjvsCFzo5REZTLJ8JBDAUxTVATFGvdRq5Diao8zRZzuF9YIS+BjGu2t4dqM1BP5BYig42w==", {}, "4cb1a111"],
+    "is-odd": ["is-odd@2.0.0", "sha512-OLDSTALEVERSIONHASHFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF==", {}, "aa11bb22"],
+    "left-pad": ["left-pad@1.3.0", "sha512-XI5DzqnZdY3BFmOyzs5bOCmZIknvJZ5hUfXAroNSE9w8SoX9IlKelvTcsRiXWqrjByMjW3aoVy69yT201w4bsCw==", {}, "6be4b061"],
+    "typescript": ["typescript@5.9.3", "sha512-jl1vAbBmiZwNcp3zLjRUnNII0JKnDcnSXSPhJ1jZIYDez2dGrbsT6JCjouWondernj6BjSvensLgPj20gZju4Q==", {}, "b9d1ac21"],
+  },
+}

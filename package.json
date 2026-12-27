@@ -1,6 +1,6 @@
 {
   "name": "lockagree",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Check that lockfiles from different package managers resolve the same dependency versions.",
   "license": "MIT",
   "type": "module",

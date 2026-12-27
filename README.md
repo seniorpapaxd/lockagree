@@ -11,7 +11,7 @@ other is left stale, npm and bun compile and test against different versions
 of the same dependency and nothing notices. lockagree notices.
 
 ```
-$ npx github:seniorpapaxd/lockagree#v0.2.0
+$ npx github:seniorpapaxd/lockagree#v0.3.0
 npm: package-lock.json (32 packages)
 bun: bun.lock (32 packages)
 
@@ -20,7 +20,7 @@ all declared dependencies resolve to identical versions
 ```
 
 ```
-$ npx github:seniorpapaxd/lockagree#v0.2.0
+$ npx github:seniorpapaxd/lockagree#v0.3.0
 npm: package-lock.json (32 packages)
 bun: bun.lock (32 packages)
 
@@ -78,19 +78,32 @@ error.
 npm aliases (`pkg: "npm:real@1.2.3"`) are
 compared by the real resolved version, which is what npm records.
 
+## Monorepos
+
+`--package-json` is repeatable, so list the root plus every workspace
+and the union of their declared dependencies is checked against every
+lockfile:
+
+```
+lockagree . \
+  --package-json package.json \
+  --package-json packages/app/package.json \
+  --package-json packages/cli/package.json
+```
+
 ## Use it in CI
 
 Add this to a workflow after your build:
 
 ```yaml
 - name: Check lockfile agreement
-  run: npx -y github:seniorpapaxd/lockagree#v0.2.0
+  run: npx -y github:seniorpapaxd/lockagree#v0.3.0
 ```
 
 Or as a reusable action:
 
 ```yaml
-- uses: seniorpapaxd/lockagree@v0.2.0
+- uses: seniorpapaxd/lockagree@v0.3.0
   with:
     working-directory: ./
 ```

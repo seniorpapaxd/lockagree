@@ -7,6 +7,12 @@ export interface DeclaredDependencies {
   names: Map<string, string>;
 }
 
+export interface DeclaredMany {
+  /** union of every file's declared dependencies, first file wins on clashes */
+  names: Map<string, string>;
+  files: string[];
+}
+
 /**
  * Read dependencies, devDependencies and optionalDependencies from a
  * package.json. Peer dependencies are not checked: they describe what
@@ -34,4 +40,27 @@ export function readDeclared(file: string): DeclaredDependencies {
     throw new Error(`${file}: no dependencies, devDependencies or optionalDependencies found`);
   }
   return { file, names };
+}
+
+/**
+ * Union the declared dependencies of several package.json files. This
+ * is what a monorepo check needs: the root and each workspace declare
+ * their own subset, and every one of them must resolve identically in
+ * every lockfile. When two files declare the same name, the first
+ * file's range is kept for display; the check itself is identical
+ * either way.
+ */
+export function readDeclaredMany(files: readonly string[]): DeclaredMany {
+  const names = new Map<string, string>();
+  for (const file of files) {
+    for (const [name, range] of readDeclared(file).names) {
+      if (!names.has(name)) names.set(name, range);
+    }
+  }
+  if (names.size === 0) {
+    throw new Error(
+      `${files.join(", ")}: no dependencies, devDependencies or optionalDependencies found`,
+    );
+  }
+  return { names, files: [...files] };
 }

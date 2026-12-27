@@ -21,6 +21,7 @@ test("compare: agreeing lockfiles pass", () => {
   const bun = lock("bun", { a: ["1.2.0"], b: ["2.0.0"], shared: ["1.0.0"] });
   const report = compareLocks([npm, bun], DECLARED, {
     ignore: new Set(),
+    declaredFiles: ["package.json"],
     transitiveAsError: false,
     reportPlatform: false,
   });
@@ -34,6 +35,7 @@ test("compare: declared dependency resolving to different versions is an error",
   const bun = lock("bun", { a: ["1.1.0"], b: ["2.0.0"] });
   const report = compareLocks([npm, bun], DECLARED, {
     ignore: new Set(),
+    declaredFiles: ["package.json"],
     transitiveAsError: false,
     reportPlatform: false,
   });
@@ -51,6 +53,7 @@ test("compare: declared dependency missing from one lockfile is an error", () =>
   const bun = lock("bun", { b: ["2.0.0"] });
   const report = compareLocks([npm, bun], DECLARED, {
     ignore: new Set(),
+    declaredFiles: ["package.json"],
     transitiveAsError: false,
     reportPlatform: false,
   });
@@ -64,6 +67,7 @@ test("compare: transitive differences are warnings by default", () => {
   const bun = lock("bun", { a: ["1.2.0"], b: ["2.0.0"], trans: ["2.9.0"] });
   const report = compareLocks([npm, bun], DECLARED, {
     ignore: new Set(),
+    declaredFiles: ["package.json"],
     transitiveAsError: false,
     reportPlatform: false,
   });
@@ -78,6 +82,7 @@ test("compare: transitive errors with --transitive-error", () => {
   const bun = lock("bun", { a: ["1.2.0"], b: ["2.0.0"], trans: ["2.9.0"] });
   const report = compareLocks([npm, bun], DECLARED, {
     ignore: new Set(),
+    declaredFiles: ["package.json"],
     transitiveAsError: true,
     reportPlatform: false,
   });
@@ -91,6 +96,7 @@ test("compare: platform specific transitives are held back unless asked for", ()
   const bun = lock("bun", { a: ["1.2.0"], b: ["2.0.0"] });
   const held = compareLocks([npm, bun], DECLARED, {
     ignore: new Set(),
+    declaredFiles: ["package.json"],
     transitiveAsError: false,
     reportPlatform: false,
   });
@@ -99,6 +105,7 @@ test("compare: platform specific transitives are held back unless asked for", ()
 
   const reported = compareLocks([npm, bun], DECLARED, {
     ignore: new Set(),
+    declaredFiles: ["package.json"],
     transitiveAsError: false,
     reportPlatform: true,
   });
@@ -111,6 +118,7 @@ test("compare: ignored names are skipped completely", () => {
   const bun = lock("bun", { a: ["9.9.9"], b: ["2.0.0"] });
   const report = compareLocks([npm, bun], DECLARED, {
     ignore: new Set(["a"]),
+    declaredFiles: ["package.json"],
     transitiveAsError: false,
     reportPlatform: false,
   });
@@ -124,6 +132,7 @@ test("compare: three lockfiles all disagreeing produce one finding per name", ()
   const yarn = lock("yarn", { a: ["3.0.0"] });
   const report = compareLocks([npm, bun, yarn], new Map([["a", "*"]]), {
     ignore: new Set(),
+    declaredFiles: ["package.json"],
     transitiveAsError: false,
     reportPlatform: false,
   });

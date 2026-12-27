@@ -7,10 +7,10 @@ import { parseBunLock } from "./parse-bun.js";
 import { parseNpmLock } from "./parse-npm.js";
 import { parsePnpmLock } from "./parse-pnpm.js";
 import { parseYarnLock } from "./parse-yarn.js";
-import { readDeclared } from "./packagejson.js";
+import { readDeclaredMany } from "./packagejson.js";
 import type { LockData, Report } from "./types.js";
 
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 
 const USAGE = `lockagree ${VERSION}
 Check that lockfiles from different package managers resolve the same
@@ -42,7 +42,7 @@ yarn.lock. The binary bun.lockb is not supported.`;
 
 interface CliArgs {
   paths: string[];
-  packageJson?: string;
+  packageJsonFiles: string[];
   ignore: Set<string>;
   transitiveError: boolean;
   reportPlatform: boolean;
@@ -54,6 +54,7 @@ interface CliArgs {
 function parseArgs(argv: readonly string[]): CliArgs {
   const args: CliArgs = {
     paths: [],
+    packageJsonFiles: [],
     ignore: new Set(),
     transitiveError: false,
     reportPlatform: false,
@@ -92,7 +93,7 @@ function parseArgs(argv: readonly string[]): CliArgs {
       case "--package-json": {
         const value = argv[++i];
         if (!value) throw new Error("--package-json needs a file path");
-        args.packageJson = value;
+        args.packageJsonFiles.push(value);
         break;
       }
       default:
@@ -141,7 +142,7 @@ function parseLockfile(file: string): LockData {
   }
 }
 
-function resolveInputs(args: CliArgs): { lockfiles: string[]; packageJson: string } {
+function resolveInputs(args: CliArgs): { lockfiles: string[]; packageJsonFiles: string[] } {
   let directories: string[] = [];
   let lockfiles: string[] = [];
   if (args.paths.length === 0) {
@@ -172,17 +173,20 @@ function resolveInputs(args: CliArgs): { lockfiles: string[]; packageJson: strin
   if (new Set(managers).size !== managers.length) {
     throw new Error(`the same lockfile type was given twice: ${managers.join(", ")}`);
   }
-  const packageJson = args.packageJson
-    ? isAbsolute(args.packageJson)
-      ? args.packageJson
-      : resolve(process.cwd(), args.packageJson)
-    : resolve(directories[0] ?? process.cwd(), "package.json");
-  if (!existsSync(packageJson)) {
-    throw new Error(
-      `package.json not found at ${packageJson}, pass --package-json to point at it`,
-    );
+  // --package-json is repeatable so a monorepo can list the root plus
+  // every workspace; the union of their declared dependencies is checked
+  const packageJsonFiles = args.packageJsonFiles.map((file) =>
+    isAbsolute(file) ? file : resolve(process.cwd(), file),
+  );
+  if (packageJsonFiles.length === 0) {
+    packageJsonFiles.push(resolve(directories[0] ?? process.cwd(), "package.json"));
   }
-  return { lockfiles, packageJson };
+  for (const file of packageJsonFiles) {
+    if (!existsSync(file)) {
+      throw new Error(`package.json not found at ${file}, check the --package-json paths`);
+    }
+  }
+  return { lockfiles, packageJsonFiles };
 }
 
 function renderText(report: Report): string {
@@ -192,6 +196,7 @@ function renderText(report: Report): string {
   }
   lines.push("");
   lines.push(`declared dependencies checked: ${report.declaredChecked.length}`);
+  lines.push(`package.json files: ${report.declaredFiles.length}`);
   if (report.problems.length === 0) {
     lines.push("all declared dependencies resolve to identical versions");
   }
@@ -244,11 +249,11 @@ export function main(argv: readonly string[]): number {
   }
 
   let lockPaths: string[];
-  let declaredFile: string;
+  let declaredFiles: string[];
   try {
     const inputs = resolveInputs(args);
     lockPaths = inputs.lockfiles;
-    declaredFile = inputs.packageJson;
+    declaredFiles = inputs.packageJsonFiles;
   } catch (error) {
     process.stderr.write(`lockagree: ${(error as Error).message}\n`);
     return 2;
@@ -258,7 +263,7 @@ export function main(argv: readonly string[]): number {
   let declared: Map<string, string>;
   try {
     locks = lockPaths.map((file) => parseLockfile(file));
-    declared = readDeclared(declaredFile).names;
+    declared = readDeclaredMany(declaredFiles).names;
   } catch (error) {
     process.stderr.write(`lockagree: ${(error as Error).message}\n`);
     return 2;
@@ -266,6 +271,7 @@ export function main(argv: readonly string[]): number {
 
   const report = compareLocks(locks, declared, {
     ignore: args.ignore,
+    declaredFiles,
     transitiveAsError: args.transitiveError,
     reportPlatform: args.reportPlatform,
   });

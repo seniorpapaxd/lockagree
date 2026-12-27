@@ -35,6 +35,8 @@ export interface Report {
   exitCode: 0 | 1;
   managers: ManagerSummary[];
   declaredChecked: string[];
+  /** package.json files the declared set was unioned from */
+  declaredFiles: string[];
   problems: Finding[];
   warnings: Finding[];
   /** transitive differences that were held back (platform specific or ignored) */
@@ -44,6 +46,8 @@ export interface Report {
 export interface CompareOptions {
   /** names to skip completely */
   ignore: ReadonlySet<string>;
+  /** package.json files the declared set was unioned from, echoed in the report */
+  declaredFiles: readonly string[];
   /** treat transitive differences as errors instead of warnings */
   transitiveAsError: boolean;
   /** also report platform specific transitive differences (default: held back) */
@@ -62,8 +66,19 @@ export function compareVersions(a: string, b: string): number {
   for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
     const x = pa[i];
     const y = pb[i];
-    if (x === undefined) return -1;
-    if (y === undefined) return 1;
+    if (x === undefined) {
+      // a ran out while b continues: all zero extras mean equal, a
+      // prerelease extension on b means a (the release) sorts higher,
+      // otherwise b is a longer release and sorts higher
+      const rest = pb.slice(i);
+      if (rest.every((p) => p === 0)) return 0;
+      return rest.some((p) => typeof p !== "number") ? 1 : -1;
+    }
+    if (y === undefined) {
+      const rest = pa.slice(i);
+      if (rest.every((p) => p === 0)) return 0;
+      return rest.some((p) => typeof p !== "number") ? -1 : 1;
+    }
     if (typeof x === "number" && typeof y === "number") {
       if (x !== y) return x - y;
     } else {

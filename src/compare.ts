@@ -109,6 +109,7 @@ export function compareLocks(
     exitCode: ok ? 0 : 1,
     managers: managerSummaries,
     declaredChecked: declaredChecked.sort(),
+    declaredFiles: [...options.declaredFiles],
     problems,
     warnings,
     heldBack,

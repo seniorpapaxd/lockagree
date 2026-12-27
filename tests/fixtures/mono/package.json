@@ -1,0 +1,9 @@
+{
+  "name": "fixture-mono-root",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  }
+}
