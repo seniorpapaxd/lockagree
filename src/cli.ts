@@ -8,9 +8,10 @@ import { parseNpmLock } from "./parse-npm.js";
 import { parsePnpmLock } from "./parse-pnpm.js";
 import { parseYarnLock } from "./parse-yarn.js";
 import { readDeclaredMany } from "./packagejson.js";
+import { describeSource, readFromRef, splitRefSuffix } from "./gitref.js";
 import type { LockData, Report } from "./types.js";
 
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 
 const USAGE = `lockagree ${VERSION}
 Check that lockfiles from different package managers resolve the same
@@ -20,7 +21,18 @@ Usage:
   lockagree [paths...] [options]
 
 Paths can be a project directory (lockfiles are auto detected) or
-explicit lockfile files. With no paths the current directory is used.
+explicit lockfile files. A lockfile path can carry a @ref suffix to
+read that file from a git revision instead of the working tree:
+
+  lockagree package-lock.json bun.lock@origin/main
+
+That is the CI flow: compare the checked out PR's package-lock.json
+against the base branch's bun.lock, so a PR that updates one manager's
+lockfile but leaves the other behind is caught. A trailing @ with an
+empty ref (bun.lock@) reads the working tree. Directories and
+--package-json files are always read from disk. Needs git on PATH.
+
+With no paths the current directory is used.
 
 Options:
   --package-json <file>   package.json to read declared dependencies from
@@ -38,7 +50,9 @@ Exit codes:
   2  usage or input error
 
 Supported lockfiles: package-lock.json, npm-shrinkwrap.json, bun.lock,
-yarn.lock. The binary bun.lockb is not supported.`;
+yarn.lock. The binary bun.lockb is not supported. The same lockfile
+type cannot be given twice, even from different refs; lockagree
+compares across managers, not revisions of one manager.`;
 
 interface CliArgs {
   paths: string[];
@@ -118,9 +132,10 @@ function detectLockfiles(directory: string): string[] {
   return found.map((name) => resolve(directory, name));
 }
 
-function parseLockfile(file: string): LockData {
-  const text = readFileSync(file, "utf8");
-  const name = basename(file);
+function parseLockfile(source: { path: string; ref: string | null }): LockData {
+  const text = source.ref === null ? readFileSync(source.path, "utf8") : readFromRef(source.ref, source.path);
+  const name = basename(source.path);
+  const file = describeSource(source);
   switch (name) {
     case "package-lock.json":
     case "npm-shrinkwrap.json":
@@ -142,23 +157,49 @@ function parseLockfile(file: string): LockData {
   }
 }
 
-function resolveInputs(args: CliArgs): { lockfiles: string[]; packageJsonFiles: string[] } {
+function resolveInputs(args: CliArgs): {
+  lockfiles: { path: string; ref: string | null }[];
+  packageJsonFiles: string[];
+} {
   let directories: string[] = [];
-  let lockfiles: string[] = [];
+  let lockfiles: { path: string; ref: string | null }[] = [];
   if (args.paths.length === 0) {
     directories = [process.cwd()];
   } else {
     for (const path of args.paths) {
+      const source = splitRefSuffix(path);
+      if (source.ref !== null) {
+        const name = basename(source.path);
+        if (existsSync(resolve(process.cwd(), source.path)) && !LOCKFILE_NAMES.includes(name as any)) {
+          // not a lockfile name, so the @ could belong to the file itself;
+          // require the explicit path@ escape to keep the syntax unambiguous
+          throw new Error(
+            `${source.path} exists on disk and looks like a git ref source; write ${source.path}@ to read the working tree file`,
+          );
+        }
+        lockfiles.push(source);
+        continue;
+      }
       const absolute = isAbsolute(path) ? path : resolve(process.cwd(), path);
       if (!existsSync(absolute)) throw new Error(`path does not exist: ${path}`);
       if (statSync(absolute).isDirectory()) directories.push(absolute);
-      else lockfiles.push(absolute);
+      else lockfiles.push({ path: absolute, ref: null });
     }
   }
   for (const directory of directories) {
-    lockfiles.push(...detectLockfiles(directory));
+    lockfiles.push(
+      ...detectLockfiles(directory).map((path) => ({ path, ref: null as string | null })),
+    );
   }
-  lockfiles = [...new Set(lockfiles)];
+  const seen = new Set<string>();
+  const unique: { path: string; ref: string | null }[] = [];
+  for (const entry of lockfiles) {
+    const key = describeSource(entry);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(entry);
+  }
+  lockfiles = unique;
   if (lockfiles.length === 0) {
     throw new Error(
       `no lockfiles found, expected one or more of: ${LOCKFILE_NAMES.join(", ")}`,
@@ -166,12 +207,14 @@ function resolveInputs(args: CliArgs): { lockfiles: string[]; packageJsonFiles: 
   }
   if (lockfiles.length === 1) {
     throw new Error(
-      `only one lockfile found (${basename(lockfiles[0]!)}), lockagree needs at least two to compare`,
+      `only one lockfile found (${describeSource(lockfiles[0]!)}), lockagree needs at least two to compare`,
     );
   }
-  const managers = lockfiles.map((file) => basename(file));
+  const managers = lockfiles.map((file) => basename(file.path));
   if (new Set(managers).size !== managers.length) {
-    throw new Error(`the same lockfile type was given twice: ${managers.join(", ")}`);
+    throw new Error(
+      `the same lockfile type was given twice: ${managers.join(", ")}. lockagree compares across managers, not revisions of one manager`,
+    );
   }
   // --package-json is repeatable so a monorepo can list the root plus
   // every workspace; the union of their declared dependencies is checked
@@ -248,12 +291,14 @@ export function main(argv: readonly string[]): number {
     return 0;
   }
 
-  let lockPaths: string[];
+  let resolveInputsResult: {
+    lockfiles: { path: string; ref: string | null }[];
+    packageJsonFiles: string[];
+  };
   let declaredFiles: string[];
   try {
-    const inputs = resolveInputs(args);
-    lockPaths = inputs.lockfiles;
-    declaredFiles = inputs.packageJsonFiles;
+    resolveInputsResult = resolveInputs(args);
+    declaredFiles = resolveInputsResult.packageJsonFiles;
   } catch (error) {
     process.stderr.write(`lockagree: ${(error as Error).message}\n`);
     return 2;
@@ -262,8 +307,8 @@ export function main(argv: readonly string[]): number {
   let locks: LockData[];
   let declared: Map<string, string>;
   try {
-    locks = lockPaths.map((file) => parseLockfile(file));
-    declared = readDeclaredMany(declaredFiles).names;
+    locks = resolveInputsResult.lockfiles.map((source) => parseLockfile(source));
+    declared = readDeclaredMany(resolveInputsResult.packageJsonFiles).names;
   } catch (error) {
     process.stderr.write(`lockagree: ${(error as Error).message}\n`);
     return 2;

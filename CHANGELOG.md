@@ -3,6 +3,22 @@
 All notable changes are documented here. The format loosely follows
 Keep a Changelog; versions follow semver.
 
+## 0.4.0
+
+### Added
+
+- Git ref comparison: a lockfile positional can carry a @ref suffix
+  (bun.lock@origin/main) to read that file from a git revision. This
+  is the CI flow: on a PR, compare the checked out package-lock.json
+  against the base branch's bun.lock and catch a PR that updates one
+  manager but leaves the other behind. Reflog refs like HEAD@{1}
+  work; a trailing @ forces the working tree; report lines show
+  which revision each file came from.
+- Tests for the split syntax including reflog refs, the full PR flow
+  against a real temp git repo, and usage errors (unknown ref, file
+  missing at the ref, running outside a repository, the same manager
+  from two refs).
+
 ## 0.3.0
 
 ### Added

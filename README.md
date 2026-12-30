@@ -11,7 +11,7 @@ other is left stale, npm and bun compile and test against different versions
 of the same dependency and nothing notices. lockagree notices.
 
 ```
-$ npx github:seniorpapaxd/lockagree#v0.3.0
+$ npx github:seniorpapaxd/lockagree#v0.4.0
 npm: package-lock.json (32 packages)
 bun: bun.lock (32 packages)
 
@@ -20,7 +20,7 @@ all declared dependencies resolve to identical versions
 ```
 
 ```
-$ npx github:seniorpapaxd/lockagree#v0.3.0
+$ npx github:seniorpapaxd/lockagree#v0.4.0
 npm: package-lock.json (32 packages)
 bun: bun.lock (32 packages)
 
@@ -78,6 +78,23 @@ error.
 npm aliases (`pkg: "npm:real@1.2.3"`) are
 compared by the real resolved version, which is what npm records.
 
+## Compare against a git ref
+
+A lockfile path can carry a @ref suffix to read that file from a git
+revision instead of the working tree. The CI flow from issue #2:
+compare the PR's package-lock.json against the base branch's bun.lock,
+so a PR that updates one manager's lockfile but leaves the other
+behind is caught:
+
+```
+lockagree package-lock.json bun.lock@origin/main
+```
+
+Refs can be branches, tags, short hashes, even HEAD@{1}. A trailing @
+(bun.lock@) reads the working tree. Needs git on PATH. The same
+manager cannot be given twice, even from different refs; lockagree
+compares across managers, not revisions of one manager.
+
 ## Monorepos
 
 `--package-json` is repeatable, so list the root plus every workspace
@@ -97,13 +114,13 @@ Add this to a workflow after your build:
 
 ```yaml
 - name: Check lockfile agreement
-  run: npx -y github:seniorpapaxd/lockagree#v0.3.0
+  run: npx -y github:seniorpapaxd/lockagree#v0.4.0
 ```
 
 Or as a reusable action:
 
 ```yaml
-- uses: seniorpapaxd/lockagree@v0.3.0
+- uses: seniorpapaxd/lockagree@v0.4.0
   with:
     working-directory: ./
 ```
